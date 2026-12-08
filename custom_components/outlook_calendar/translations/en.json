@@ -3,25 +3,60 @@
     "step": {
       "user": {
         "title": "Set up calendar",
-        "description": "Read: public ICS URL. Write (optional): configure Graph API or CalDAV.",
+        "description": "Choose the calendar source.",
         "data": {
-          "url": "Calendar URL (ICS link)",
+          "source": "Source"
+        }
+      },
+      "source": {
+        "title": "Calendar source",
+        "description": "Choose: public URL (http/https) or local .ics file (e.g. exported from Outlook).",
+        "data": {
+          "source": "Source (url = public link, local = local .ics file)"
+        }
+      },
+      "url": {
+        "title": "Calendar via URL",
+        "description": "Enter the public ICS URL of your calendar.",
+        "data": {
+          "url": "Calendar URL (https://...)",
           "name": "Name",
           "update_interval": "Update interval (minutes)",
           "lookahead_days": "Days ahead to show",
           "write_mode": "Write method (none = read only)",
-          "caldav_url": "CalDAV server URL (e.g. https://cloud.example.com/remote.php/dav/)",
+          "duplicate": "Duplicate events to local store",
+          "caldav_url": "CalDAV server URL",
           "caldav_username": "CalDAV username",
           "caldav_password": "CalDAV password",
           "caldav_calendar_path": "CalDAV calendar path (empty = auto)",
-          "graph_tenant_id": "Graph Tenant ID (Azure AD)",
-          "graph_client_id": "Graph Client ID (app registration)",
+          "graph_tenant_id": "Graph Tenant ID",
+          "graph_client_id": "Graph Client ID",
+          "graph_client_secret": "Graph Client Secret"
+        }
+      },
+      "local": {
+        "title": "Local .ics file",
+        "description": "Enter the path to the .ics file (relative to the HA config directory, e.g. 'outlook_calendar/firmenkalender.ics').",
+        "data": {
+          "url": "Path to .ics file",
+          "name": "Name",
+          "update_interval": "Update interval (minutes)",
+          "lookahead_days": "Days ahead to show",
+          "write_mode": "Write method (none = read only)",
+          "duplicate": "Duplicate events to local store",
+          "caldav_url": "CalDAV server URL",
+          "caldav_username": "CalDAV username",
+          "caldav_password": "CalDAV password",
+          "caldav_calendar_path": "CalDAV calendar path (empty = auto)",
+          "graph_tenant_id": "Graph Tenant ID",
+          "graph_client_id": "Graph Client ID",
           "graph_client_secret": "Graph Client Secret"
         }
       }
     },
     "error": {
       "invalid_url": "Please enter a valid http(s) URL.",
+      "invalid_path": "File not found or not a valid .ics file. Check the path (relative to the HA config directory).",
       "cannot_connect": "The calendar URL is not reachable or does not contain a valid calendar."
     },
     "abort": {
@@ -31,23 +66,11 @@
   "services": {
     "create_event": {
       "name": "Create event",
-      "description": "Creates an event in the calendar.",
-      "fields": {
-        "entity_id": {"name": "Calendar entity"},
-        "summary": {"name": "Title"},
-        "start": {"name": "Start"},
-        "end": {"name": "End"},
-        "description": {"name": "Description"},
-        "location": {"name": "Location"}
-      }
+      "description": "Creates an event in the calendar."
     },
     "delete_event": {
       "name": "Delete event",
-      "description": "Deletes an event by UID.",
-      "fields": {
-        "entity_id": {"name": "Calendar entity"},
-        "uid": {"name": "Event UID"}
-      }
+      "description": "Deletes an event by UID."
     }
   }
 }

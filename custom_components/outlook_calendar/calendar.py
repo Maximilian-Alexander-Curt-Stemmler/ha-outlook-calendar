@@ -226,16 +226,27 @@ class OutlookCalendarEntity(CalendarEntity):
     # ------------------------------------------------------------------
 
     async def _async_update(self) -> None:
-        """Laedt den ICS-Link, expanded Events und dupliziert bei Bedarf."""
+        """Laedt den Kalender (URL oder lokale Datei), expanded Events und dupliziert bei Bedarf."""
         session = async_get_clientsession(self._hass)
         try:
-            async with session.get(self._url, timeout=30) as resp:
-                if resp.status != 200:
-                    _LOGGER.warning("Outlook ICS HTTP %s fuer '%s'", resp.status, self._name)
+            if self._url.startswith(("http://", "https://")):
+                async with session.get(self._url, timeout=30) as resp:
+                    if resp.status != 200:
+                        _LOGGER.warning("Outlook ICS HTTP %s fuer '%s'", resp.status, self._name)
+                        return
+                    text = await resp.text()
+            else:
+                # Lokale .ics-Datei (Pfad relativ zum HA-Config)
+                from pathlib import Path
+
+                path = self._url if self._url.startswith("/") else f"{self._hass.config.path()}/{self._url}"
+                p = Path(path)
+                if not p.is_file():
+                    _LOGGER.warning("Lokale ICS-Datei '%s' nicht gefunden", path)
                     return
-                text = await resp.text()
+                text = p.read_text(encoding="utf-8")
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Konnte Outlook ICS '%s' nicht laden: %s", self._name, err)
+            _LOGGER.warning("Konnte Kalender '%s' nicht laden: %s", self._name, err)
             return
 
         try:

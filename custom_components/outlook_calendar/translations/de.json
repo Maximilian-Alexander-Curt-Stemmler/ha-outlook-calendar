@@ -3,25 +3,60 @@
     "step": {
       "user": {
         "title": "Kalender einrichten",
-        "description": "Lesen: oeffentliche ICS-URL. Schreiben (optional): Graph API oder CalDAV konfigurieren.",
+        "description": "Waehle die Kalender-Quelle.",
         "data": {
-          "url": "Kalender-URL (ICS-Link)",
+          "source": "Quelle"
+        }
+      },
+      "source": {
+        "title": "Kalender-Quelle",
+        "description": "Waehle: oeffentliche URL (http/https) oder lokale .ics-Datei (z.B. aus Outlook exportiert).",
+        "data": {
+          "source": "Quelle (url = oeffentlicher Link, local = lokale .ics-Datei)"
+        }
+      },
+      "url": {
+        "title": "Kalender per URL",
+        "description": "Gib die oeffentliche ICS-URL deines Kalenders ein.",
+        "data": {
+          "url": "Kalender-URL (https://...)",
           "name": "Name",
           "update_interval": "Aktualisierungsintervall (Minuten)",
           "lookahead_days": "Tage voraus anzeigen",
           "write_mode": "Schreib-Methode (none = nur lesen)",
-          "caldav_url": "CalDAV Server URL (z.B. https://cloud.example.com/remote.php/dav/)",
+          "duplicate": "Termine in lokalen Store duplizieren",
+          "caldav_url": "CalDAV Server URL",
           "caldav_username": "CalDAV Benutzer",
           "caldav_password": "CalDAV Passwort",
           "caldav_calendar_path": "CalDAV Kalenderpfad (leer = automatisch)",
-          "graph_tenant_id": "Graph Tenant ID (Azure AD)",
-          "graph_client_id": "Graph Client ID (App-Registrierung)",
+          "graph_tenant_id": "Graph Tenant ID",
+          "graph_client_id": "Graph Client ID",
+          "graph_client_secret": "Graph Client Secret"
+        }
+      },
+      "local": {
+        "title": "Lokale .ics-Datei",
+        "description": "Gib den Pfad zur .ics-Datei an (relativ zum HA-Config-Verzeichnis, z.B. 'outlook_calendar/firmenkalender.ics').",
+        "data": {
+          "url": "Pfad zur .ics-Datei",
+          "name": "Name",
+          "update_interval": "Aktualisierungsintervall (Minuten)",
+          "lookahead_days": "Tage voraus anzeigen",
+          "write_mode": "Schreib-Methode (none = nur lesen)",
+          "duplicate": "Termine in lokalen Store duplizieren",
+          "caldav_url": "CalDAV Server URL",
+          "caldav_username": "CalDAV Benutzer",
+          "caldav_password": "CalDAV Passwort",
+          "caldav_calendar_path": "CalDAV Kalenderpfad (leer = automatisch)",
+          "graph_tenant_id": "Graph Tenant ID",
+          "graph_client_id": "Graph Client ID",
           "graph_client_secret": "Graph Client Secret"
         }
       }
     },
     "error": {
       "invalid_url": "Bitte gib eine gueltige http(s) URL an.",
+      "invalid_path": "Datei nicht gefunden oder keine gueltige .ics-Datei. Pruefe den Pfad (relativ zum HA-Config-Verzeichnis).",
       "cannot_connect": "Die Kalender-URL ist nicht erreichbar oder enthaelt keinen gueltigen Kalender."
     },
     "abort": {
@@ -31,23 +66,11 @@
   "services": {
     "create_event": {
       "name": "Termin erstellen",
-      "description": "Erstellt einen Termin im Kalender.",
-      "fields": {
-        "entity_id": {"name": "Kalender-Entity"},
-        "summary": {"name": "Titel"},
-        "start": {"name": "Start"},
-        "end": {"name": "Ende"},
-        "description": {"name": "Beschreibung"},
-        "location": {"name": "Ort"}
-      }
+      "description": "Erstellt einen Termin im Kalender."
     },
     "delete_event": {
       "name": "Termin loeschen",
-      "description": "Loescht einen Termin per UID.",
-      "fields": {
-        "entity_id": {"name": "Kalender-Entity"},
-        "uid": {"name": "Event UID"}
-      }
+      "description": "Loescht einen Termin per UID."
     }
   }
 }
