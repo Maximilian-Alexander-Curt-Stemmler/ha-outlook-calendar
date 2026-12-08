@@ -118,9 +118,14 @@ class OutlookCalendarEntity(CalendarEntity):
         self._attr_unique_id = entry.entry_id
         self._attr_icon = "mdi:calendar-outline"
 
-        # In hass.data registrieren, damit Services die Entity finden
-        hass.data.setdefault(DOMAIN, {}).setdefault("entities", {})
-        hass.data[DOMAIN]["entities"][self.entity_id] = self
+        # Hinweis: Registrierung in hass.data erfolgt in async_added_to_hass(),
+        # da entity_id erst nach dem Hinzufuegen zur Plattform gesetzt wird.
+
+    async def async_added_to_hass(self) -> None:
+        """Nach dem Hinzufuegen: in hass.data registrieren + initiales Laden."""
+        self.hass.data.setdefault(DOMAIN, {}).setdefault("entities", {})
+        self.hass.data[DOMAIN]["entities"][self.entity_id] = self
+        await self._async_update()
 
     @property
     def event(self) -> CalendarEvent | None:
@@ -253,6 +258,8 @@ class OutlookCalendarEntity(CalendarEntity):
             calendar = parse_ics(text)
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Outlook ICS '%s' konnte nicht geparst werden", self._name)
+            self._event_list = []
+            self.async_write_ha_state()
             return
 
         now = dt_util.now()
