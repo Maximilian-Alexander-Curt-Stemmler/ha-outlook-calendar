@@ -89,6 +89,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
             DOMAIN, "delete_event", handle_delete_event, schema=DELETE_EVENT_SCHEMA
         )
 
+    return True
+
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Entlaedt die Integration."""
