@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kalender einrichten",
+        "description": "Lesen: oeffentliche ICS-URL. Schreiben (optional): Graph API oder CalDAV konfigurieren.",
+        "data": {
+          "url": "Kalender-URL (ICS-Link)",
+          "name": "Name",
+          "update_interval": "Aktualisierungsintervall (Minuten)",
+          "lookahead_days": "Tage voraus anzeigen",
+          "write_mode": "Schreib-Methode (none = nur lesen)",
+          "caldav_url": "CalDAV Server URL (z.B. https://cloud.example.com/remote.php/dav/)",
+          "caldav_username": "CalDAV Benutzer",
+          "caldav_password": "CalDAV Passwort",
+          "caldav_calendar_path": "CalDAV Kalenderpfad (leer = automatisch)",
+          "graph_tenant_id": "Graph Tenant ID (Azure AD)",
+          "graph_client_id": "Graph Client ID (App-Registrierung)",
+          "graph_client_secret": "Graph Client Secret"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Bitte gib eine gueltige http(s) URL an.",
+      "cannot_connect": "Die Kalender-URL ist nicht erreichbar oder enthaelt keinen gueltigen Kalender."
+    },
+    "abort": {
+      "single_instance_allowed": "Dieser Kalender wurde bereits eingerichtet."
+    }
+  },
+  "services": {
+    "create_event": {
+      "name": "Termin erstellen",
+      "description": "Erstellt einen Termin im Kalender.",
+      "fields": {
+        "entity_id": {"name": "Kalender-Entity"},
+        "summary": {"name": "Titel"},
+        "start": {"name": "Start"},
+        "end": {"name": "Ende"},
+        "description": {"name": "Beschreibung"},
+        "location": {"name": "Ort"}
+      }
+    },
+    "delete_event": {
+      "name": "Termin loeschen",
+      "description": "Loescht einen Termin per UID.",
+      "fields": {
+        "entity_id": {"name": "Kalender-Entity"},
+        "uid": {"name": "Event UID"}
+      }
+    }
+  }
+}

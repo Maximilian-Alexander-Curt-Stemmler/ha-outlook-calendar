@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kalender einrichten",
+        "description": "Lesen: oeffentliche ICS-URL. Schreiben (optional): Graph API oder CalDAV konfigurieren.",
+        "data": {
+          "url": "Kalender-URL (ICS-Link)",
+          "name": "Name",
+          "update_interval": "Aktualisierungsintervall (Minuten)",
+          "lookahead_days": "Tage voraus anzeigen",
+          "write_mode": "Schreib-Methode",
+          "caldav_url": "CalDAV Server URL",
+          "caldav_username": "CalDAV Benutzer",
+          "caldav_password": "CalDAV Passwort",
+          "caldav_calendar_path": "CalDAV Kalenderpfad (leer = automatisch)",
+          "graph_tenant_id": "Graph Tenant ID",
+          "graph_client_id": "Graph Client ID",
+          "graph_client_secret": "Graph Client Secret"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Bitte gib eine gueltige http(s) URL an.",
+      "cannot_connect": "Die Kalender-URL ist nicht erreichbar oder enthaelt keinen gueltigen Kalender."
+    },
+    "abort": {
+      "single_instance_allowed": "Dieser Kalender wurde bereits eingerichtet."
+    }
+  },
+  "services": {
+    "create_event": {
+      "name": "Termin erstellen",
+      "description": "Erstellt einen Termin im Kalender."
+    },
+    "delete_event": {
+      "name": "Termin loeschen",
+      "description": "Loescht einen Termin per UID."
+    }
+  }
+}

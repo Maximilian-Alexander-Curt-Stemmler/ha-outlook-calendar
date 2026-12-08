@@ -1,0 +1,42 @@
+create_event:
+  name: Termin erstellen
+  description: Erstellt einen Kalendereintrag im konfigurierten Outlook-/CalDAV-Kalender.
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: outlook_calendar
+    summary:
+      required: true
+      selector:
+        text:
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+    description:
+      selector:
+        text:
+          multiline: true
+    location:
+      selector:
+        text:
+
+delete_event:
+  name: Termin loeschen
+  description: Loescht einen Kalendereintrag per UID.
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: outlook_calendar
+    uid:
+      required: true
+      selector:
+        text:

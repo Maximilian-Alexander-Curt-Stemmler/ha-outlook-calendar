@@ -1,0 +1,14 @@
+{
+  "domain": "outlook_calendar",
+  "name": "Outlook Calendar (ICS Link)",
+  "after_dependencies": ["recorder"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/",
+  "iot_class": "polling",
+  "issue_tracker": "",
+  "requirements": ["icalendar>=5.0.0", "python-dateutil>=2.8.0"],
+  "single_config_entry": false,
+  "version": "1.0.0"
+}
