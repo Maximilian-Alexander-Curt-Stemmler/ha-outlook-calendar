@@ -1,4 +1,4 @@
-"""Config Flow fuer die Outlook Calendar Integration."""
+"""Config Flow fuer die Outlook Calendar Integration (einfach, ein Schritt)."""
 
 from __future__ import annotations
 
@@ -12,14 +12,11 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
-    WRITE_MODE_LOCAL,
     CONF_CALDAV_CALENDAR_PATH,
-    CONF_DUPLICATE,
-    CONF_DUPLICATE_TARGET,
-    CONF_LOCAL_NAME,
     CONF_CALDAV_PASSWORD,
     CONF_CALDAV_USER,
     CONF_CALDAV_URL,
+    CONF_DUPLICATE,
     CONF_GRAPH_CLIENT_ID,
     CONF_GRAPH_CLIENT_SECRET,
     CONF_GRAPH_TENANT_ID,
@@ -34,6 +31,7 @@ from .const import (
     DOMAIN,
     WRITE_MODE_CALDAV,
     WRITE_MODE_GRAPH,
+    WRITE_MODE_LOCAL,
     WRITE_MODE_NONE,
 )
 
@@ -41,6 +39,7 @@ _LOGGER = logging.getLogger(__name__)
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
+        vol.Required("source", default="url"): vol.In(["url", "local"]),
         vol.Required(CONF_URL): str,
         vol.Optional(CONF_NAME, default=DEFAULT_NAME): str,
         vol.Optional(CONF_UPDATE_INTERVAL, default=DEFAULT_UPDATE_INTERVAL_MINUTES): cv.positive_int,
@@ -49,8 +48,6 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
             [WRITE_MODE_NONE, WRITE_MODE_GRAPH, WRITE_MODE_CALDAV, WRITE_MODE_LOCAL]
         ),
         vol.Optional(CONF_DUPLICATE, default=False): bool,
-        vol.Optional(CONF_DUPLICATE_TARGET, default=""): str,
-        vol.Optional(CONF_LOCAL_NAME, default=""): str,
         vol.Optional(CONF_CALDAV_URL, default=""): str,
         vol.Optional(CONF_CALDAV_USER, default=""): str,
         vol.Optional(CONF_CALDAV_PASSWORD, default=""): str,
@@ -63,100 +60,53 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 
 
 class OutlookCalendarConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handelt den Einrichtungsassistenten fuer Outlook-Kalender."""
+    """Handelt den Einrichtungsassistenten fuer Outlook-Kalender (einziger Schritt)."""
 
-    VERSION = 2
-
-    def __init__(self) -> None:
-        """Initialise."""
-        self._user_input: dict[str, Any] = {}
+    VERSION = 3
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Erster Setup-Schritt: Quelle waehlen (URL oder lokale Datei)."""
-        return await self.async_step_source()
-
-    async def async_step_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Waahlt die Kalender-Quelle (http(s)-URL oder lokale .ics-Datei)."""
+        """Einziger Setup-Schritt: Quelle + Felder in einem Formular."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            source = user_input.get("source", "url")
-            if source == "url":
-                return await self.async_step_url(user_input)
-            return await self.async_step_local(user_input)
+            try:
+                source = user_input.get("source", "url")
+                raw = str(user_input[CONF_URL]).strip()
 
-        return self.async_show_form(
-            step_id="source",
-            data_schema=vol.Schema({vol.Required("source", default="url"): vol.In(["url", "local"])}),
-            errors=errors,
-        )
-
-    async def async_step_url(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Kalender per http(s)-URL einbinden."""
-        errors: dict[str, str] = {}
-
-        if user_input is not None:
-            url = user_input[CONF_URL].strip()
-            if not url.startswith(("http://", "https://")):
-                errors[CONF_URL] = "invalid_url"
-            else:
-                await self.async_set_unique_id(url)
-                self._abort_if_unique_id_configured()
-
-                if not await self._test_url(url):
-                    errors["base"] = "cannot_connect"
+                if source == "url":
+                    if not raw.startswith(("http://", "https://")):
+                        errors[CONF_URL] = "invalid_url"
+                    else:
+                        await self.async_set_unique_id(raw)
+                        self._abort_if_unique_id_configured()
+                        if not await self._test_url(raw):
+                            errors["base"] = "cannot_connect"
+                        else:
+                            return self._create_entry(user_input, raw, "url")
                 else:
-                    data = dict(user_input)
-                    data[CONF_URL] = url
-                    data["source_type"] = "url"
-                    return self.async_create_entry(title=data.get(CONF_NAME, DEFAULT_NAME), data=data)
+                    # Lokale .ics-Datei relativ zum HA-Config
+                    rel = raw
+                    if rel.startswith("/config/"):
+                        rel = rel[len("/config/"):]
+                    full_path = self.hass.config.path(rel)
+                    if not self._test_local_file(full_path):
+                        errors[CONF_URL] = "invalid_path"
+                    else:
+                        await self.async_set_unique_id(f"local:{rel}")
+                        self._abort_if_unique_id_configured()
+                        return self._create_entry(user_input, raw, "local")
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.exception("Fehler im Config-Flow: %s", err)
+                errors["base"] = "unknown"
 
-        return self.async_show_form(step_id="url", data_schema=STEP_USER_DATA_SCHEMA, errors=errors)
+        return self.async_show_form(step_id="user", data_schema=STEP_USER_DATA_SCHEMA, errors=errors)
 
-    async def async_step_local(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Kalender aus lokaler .ics-Datei einbinden (config/outlook_calendar/...)."""
-        errors: dict[str, str] = {}
-
-        if user_input is not None:
-            path = user_input[CONF_URL].strip()
-            if not path:
-                errors[CONF_URL] = "invalid_path"
-            else:
-                # Erlaubt: /config/... oder relativen Pfad (ohne /config/ prefix)
-                full_path = path if path.startswith("/") else f"/config/{path}"
-                local_path = full_path[len("/config/"):] if full_path.startswith("/config/") else full_path
-
-                await self.async_set_unique_id(f"local:{local_path}")
-                self._abort_if_unique_id_configured()
-
-                if not self._test_local_file(local_path):
-                    errors[CONF_URL] = "invalid_path"
-                else:
-                    data = dict(user_input)
-                    data[CONF_URL] = path
-                    data["source_type"] = "local"
-                    return self.async_create_entry(title=data.get(CONF_NAME, DEFAULT_NAME), data=data)
-
-        return self.async_show_form(
-            step_id="local",
-            data_schema=STEP_USER_DATA_SCHEMA,
-            description_placeholders={"example": "outlook_calendar/firmenkalender.ics"},
-            errors=errors,
-        )
-
-    def _test_local_file(self, relative_path: str) -> bool:
-        """Prueft ob die lokale ICS-Datei existiert und lesbar ist."""
-        full_path = self.hass.config.path(relative_path)
-        try:
-            from pathlib import Path
-
-            p = Path(full_path)
-            if not p.exists() or not p.is_file():
-                return False
-            text = p.read_text(encoding="utf-8")
-            return "BEGIN:VCALENDAR" in text
-        except Exception:  # noqa: BLE001
-            return False
+    def _create_entry(self, user_input: dict[str, Any], value: str, source_type: str) -> ConfigFlowResult:
+        """Erstellt den Config-Eintrag."""
+        data = dict(user_input)
+        data[CONF_URL] = value
+        data["source_type"] = source_type
+        return self.async_create_entry(title=data.get(CONF_NAME, DEFAULT_NAME), data=data)
 
     async def _test_url(self, url: str) -> bool:
         """Prueft ob die ICS-URL erreichbar ist."""
@@ -167,5 +117,18 @@ class OutlookCalendarConfigFlow(ConfigFlow, domain=DOMAIN):
                         return False
                     text = await resp.text()
                     return "BEGIN:VCALENDAR" in text
+        except Exception:  # noqa: BLE001
+            return False
+
+    def _test_local_file(self, full_path: str) -> bool:
+        """Prueft ob die lokale ICS-Datei existiert und lesbar ist."""
+        try:
+            from pathlib import Path
+
+            p = Path(full_path)
+            if not p.is_file():
+                return False
+            text = p.read_text(encoding="utf-8")
+            return "BEGIN:VCALENDAR" in text
         except Exception:  # noqa: BLE001
             return False
